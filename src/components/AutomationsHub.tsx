@@ -383,7 +383,7 @@ export const AutomationsHub: React.FC<AutomationsHubProps> = ({
                         ))}
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {customMessageDraft.trim().length > 0 && (
                           <button
                             type="button"
@@ -493,7 +493,53 @@ export const AutomationsHub: React.FC<AutomationsHubProps> = ({
           </button>
         </div>
 
-        <div className="mt-3 overflow-x-auto">
+        {/* Mobile Logs List (< md) */}
+        <div className="mt-3 md:hidden divide-y divide-[var(--border-subtle)]">
+          {logs.length === 0 ? (
+            <div className="py-6 text-center text-xs text-[var(--text-muted)]">
+              No automation events logged yet. Trigger a heartbeat or wait for deadline threshold.
+            </div>
+          ) : (
+            logs.map((log) => (
+              <div key={log.id} className="py-3 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[var(--text-primary)] truncate">
+                    {log.ruleName}
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-md shrink-0 ${
+                      log.status === 'warning'
+                        ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                        : log.status === 'success'
+                        ? 'bg-[var(--accent-secondary)]/10 text-[var(--accent-secondary)] border border-[var(--accent-secondary)]/20'
+                        : 'bg-[var(--bg-surface-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                    }`}
+                  >
+                    {log.status}
+                  </span>
+                </div>
+                {log.taskTitle && (
+                  <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                    {log.taskTitle}
+                  </div>
+                )}
+                <div className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                  {log.details}
+                </div>
+                <div className="text-[10px] text-[var(--text-muted)]">
+                  {new Date(log.triggeredAt).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Logs Table (md+) */}
+        <div className="hidden md:block mt-3 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">

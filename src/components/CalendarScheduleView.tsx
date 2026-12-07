@@ -179,25 +179,25 @@ export const CalendarScheduleView: React.FC<CalendarScheduleViewProps> = ({
       </div>
 
       {/* Week Navigator */}
-      <div className="flex items-center justify-between p-3 rounded-xl card-sheen border border-[var(--border-subtle)]">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl card-sheen border border-[var(--border-subtle)]">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             onClick={prevWeek}
-            className="p-1.5 rounded-md hover:bg-[var(--bg-surface-high)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            className="p-2 sm:p-1.5 rounded-md hover:bg-[var(--bg-surface-high)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             aria-label="Previous week"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             onClick={nextWeek}
-            className="p-1.5 rounded-md hover:bg-[var(--bg-surface-high)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            className="p-2 sm:p-1.5 rounded-md hover:bg-[var(--bg-surface-high)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             aria-label="Next week"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
           <button
             onClick={today}
-            className="px-2.5 py-1 text-xs font-mono rounded-md bg-[var(--bg-surface-high)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] ml-1 border border-[var(--border-subtle)] transition-colors"
+            className="px-3 py-1.5 sm:px-2.5 sm:py-1 text-xs font-mono rounded-md bg-[var(--bg-surface-high)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] ml-1 border border-[var(--border-subtle)] transition-colors"
           >
             Today
           </button>
@@ -228,7 +228,7 @@ export const CalendarScheduleView: React.FC<CalendarScheduleViewProps> = ({
               onDragOver={(e) => handleDayDragOver(e, dateKey)}
               onDragLeave={() => setDragOverDateKey(null)}
               onDrop={(e) => handleDayDrop(e, dateKey)}
-              className={`rounded-xl border p-3 flex flex-col min-h-[380px] transition-all ${
+              className={`rounded-xl border p-3 flex flex-col min-h-[115px] sm:min-h-[240px] lg:min-h-[380px] transition-all ${
                 isDragOver
                   ? 'border-[var(--accent-primary)] ring-2 ring-[var(--accent-primary)]/40 bg-[var(--bg-surface-high)]'
                   : isToday
@@ -382,8 +382,8 @@ export const CalendarScheduleView: React.FC<CalendarScheduleViewProps> = ({
 
       {/* Unscheduled / Unsynced Tasks Drawer */}
       {unsyncedTasks.length > 0 && (
-        <div className="p-5 rounded-xl card-sheen border border-[var(--border-subtle)]">
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+        <div className="p-4 sm:p-5 rounded-xl card-sheen border border-[var(--border-subtle)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-2">
               <CalendarIcon className="w-4 h-4 text-[var(--accent-primary)]" />
               <h3 className="text-sm font-bold text-[var(--text-primary)] font-heading">

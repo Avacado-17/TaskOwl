@@ -264,7 +264,7 @@ export const TaskVelocityChart: React.FC<TaskVelocityChartProps> = ({
                 tick={{
                   fill: isDark ? '#71717a' : '#64748b',
                   fontSize: 10,
-                  fontFamily: 'JetBrains Mono',
+                  fontFamily: "'DM Sans', system-ui, sans-serif",
                 }}
                 interval={4}
               />
@@ -275,7 +275,7 @@ export const TaskVelocityChart: React.FC<TaskVelocityChartProps> = ({
                 tick={{
                   fill: isDark ? '#71717a' : '#64748b',
                   fontSize: 10,
-                  fontFamily: 'JetBrains Mono',
+                  fontFamily: "'DM Sans', system-ui, sans-serif",
                 }}
                 allowDecimals={false}
               />
@@ -380,7 +380,7 @@ export const TaskVelocityChart: React.FC<TaskVelocityChartProps> = ({
                 tick={{
                   fill: isDark ? '#71717a' : '#64748b',
                   fontSize: 10,
-                  fontFamily: 'JetBrains Mono',
+                  fontFamily: "'DM Sans', system-ui, sans-serif",
                 }}
                 interval={4}
               />
@@ -391,7 +391,7 @@ export const TaskVelocityChart: React.FC<TaskVelocityChartProps> = ({
                 tick={{
                   fill: isDark ? '#71717a' : '#64748b',
                   fontSize: 10,
-                  fontFamily: 'JetBrains Mono',
+                  fontFamily: "'DM Sans', system-ui, sans-serif",
                 }}
               />
 

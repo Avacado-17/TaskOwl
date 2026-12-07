@@ -1792,7 +1792,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col md:flex-row transition-colors duration-200">
       {/* Toast Notification Banner */}
       {bannerNotice && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--text-primary)] shadow-2xl animate-in slide-in-from-bottom-2 duration-150">
+        <div className="fixed bottom-16 left-3 right-3 sm:left-auto sm:bottom-5 sm:right-5 z-50 flex items-center gap-3 px-4 py-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--text-primary)] shadow-2xl animate-in slide-in-from-bottom-2 duration-150">
           <span
             className={`w-2 h-2 rounded-full ${
               bannerNotice.type === 'warning'
@@ -1837,7 +1837,7 @@ export default function App() {
       />
 
       {/* Main Content Viewport */}
-      <main className="flex-1 min-w-0 max-w-[1600px] w-full mx-auto p-4 sm:p-6 lg:p-7">
+      <main className="flex-1 min-w-0 max-w-[1600px] w-full mx-auto p-3.5 pb-20 sm:p-6 md:pb-7 lg:p-7">
         {shareLinkError && (
           <div className="mb-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">

@@ -110,7 +110,7 @@ export const TopNav: React.FC<TopNavProps> = ({
       }`}
     >
       {/* Mobile Compact Header Bar (< md) */}
-      <div className="flex md:hidden items-center justify-between px-3.5 py-2.5 gap-3">
+      <div className="flex md:hidden items-center justify-between px-3.5 py-2 gap-2.5 h-[52px]">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-7 h-7 rounded-lg overflow-hidden border border-[var(--border-strong)] shadow-sm shrink-0">
             <img
@@ -119,21 +119,28 @@ export const TopNav: React.FC<TopNavProps> = ({
               className="w-full h-full object-cover"
             />
           </div>
-          <span className="text-sm font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap font-heading">
-            TaskOwl
-          </span>
+          <div className="min-w-0">
+            <span className="text-sm font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap font-heading block leading-tight">
+              TaskOwl
+            </span>
+            {activeWorkspaceName && (
+              <span className="text-[10px] text-[var(--text-muted)] truncate block max-w-[125px] leading-tight">
+                {activeWorkspaceName}
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onOpenNotifications}
-            className="group sidebar-action-item relative h-9 w-9 rounded-lg flex items-center justify-center"
+            className="group sidebar-action-item relative h-10 w-10 rounded-lg flex items-center justify-center"
             aria-label="View notifications"
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--accent-primary)] text-[var(--accent-primary-text)] text-[10px] font-bold flex items-center justify-center font-mono-num">
+              <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[var(--accent-primary)] text-[var(--accent-primary-text)] text-[10px] font-bold flex items-center justify-center font-mono-num">
                 {unreadCount}
               </span>
             )}
@@ -142,7 +149,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           <button
             type="button"
             onClick={onOpenNewTaskModal}
-            className="sidebar-cta-item h-9 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
+            className="sidebar-cta-item h-10 px-3 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>New</span>
@@ -151,7 +158,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen((v) => !v)}
-            className="sidebar-action-item h-9 w-9 rounded-lg flex items-center justify-center"
+            className="sidebar-action-item h-10 w-10 rounded-lg flex items-center justify-center"
             aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={isMobileMenuOpen}
           >
@@ -160,11 +167,11 @@ export const TopNav: React.FC<TopNavProps> = ({
         </div>
       </div>
 
-      {/* Desktop Header Row + Full Sidebar Body */}
+      {/* Desktop Header Row + Full Sidebar Body / Mobile Expandable Sheet */}
       <div
         className={`${
-          isMobileMenuOpen ? 'flex' : 'hidden'
-        } md:flex flex-col flex-1 min-h-0 px-3 pb-3 pt-2 md:py-3.5 gap-3 overflow-y-auto border-t md:border-t-0 border-[var(--border-subtle)]`}
+          isMobileMenuOpen ? 'flex max-h-[calc(100dvh-116px)]' : 'hidden'
+        } md:flex md:max-h-none flex-col flex-1 min-h-0 px-3 pb-4 pt-2 md:py-3.5 gap-3 overflow-y-auto border-t md:border-t-0 border-[var(--border-subtle)]`}
       >
         {/* Brand & Collapse Toggle (Desktop) */}
         <div
@@ -207,7 +214,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           type="button"
           onClick={() => handleMobileAction(onOpenNewTaskModal)}
           title="Create New Task"
-          className={`sidebar-cta-item h-10 rounded-lg text-xs font-semibold flex items-center ${
+          className={`sidebar-cta-item h-11 md:h-10 rounded-lg text-xs font-semibold flex items-center ${
             isCollapsed ? 'justify-center px-0' : 'justify-center gap-2 px-3'
           } whitespace-nowrap shrink-0`}
         >
@@ -232,7 +239,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                 data-active={isActive ? 'true' : 'false'}
                 onClick={() => handleSelectNav(item.id)}
                 title={item.label}
-                className={`group sidebar-nav-item h-10 rounded-lg text-xs font-medium flex items-center ${
+                className={`group sidebar-nav-item h-11 md:h-10 rounded-lg text-xs font-medium flex items-center ${
                   isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
                 } whitespace-nowrap w-full text-left`}
               >
@@ -263,7 +270,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             type="button"
             onClick={() => handleMobileAction(onOpenWorkspaceModal)}
             title={`Workspace: ${activeWorkspaceName || 'Team'} (${memberCount})`}
-            className={`group sidebar-action-item h-10 rounded-lg text-xs font-medium flex items-center ${
+            className={`group sidebar-action-item h-11 md:h-10 rounded-lg text-xs font-medium flex items-center ${
               isCollapsed ? 'justify-center px-0' : 'justify-between gap-2 px-2.5'
             } whitespace-nowrap w-full`}
           >
@@ -285,7 +292,7 @@ export const TopNav: React.FC<TopNavProps> = ({
               type="button"
               onClick={() => handleMobileAction(onOpenShareModal)}
               title="Share workspace via unrestricted link"
-              className={`group sidebar-action-item h-10 rounded-lg text-xs font-medium flex items-center ${
+              className={`group sidebar-action-item h-11 md:h-10 rounded-lg text-xs font-medium flex items-center ${
                 isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
               } whitespace-nowrap w-full`}
             >
@@ -306,7 +313,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             <button
               type="button"
               onClick={onToggleTheme}
-              className="group sidebar-action-item h-10 rounded-lg flex items-center justify-center"
+              className="group sidebar-action-item h-11 md:h-10 rounded-lg flex items-center justify-center"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label="Toggle theme"
             >
@@ -320,7 +327,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             <button
               type="button"
               onClick={() => handleMobileAction(onOpenCustomizer)}
-              className="group sidebar-action-item h-10 rounded-lg flex items-center justify-center gap-1"
+              className="group sidebar-action-item h-11 md:h-10 rounded-lg flex items-center justify-center gap-1"
               title="Customize Palette & Layout"
               aria-label="Customize palette and layout"
             >
@@ -334,7 +341,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             <button
               type="button"
               onClick={() => handleMobileAction(onOpenNotifications)}
-              className="group sidebar-action-item relative h-10 rounded-lg flex items-center justify-center"
+              className="group sidebar-action-item relative h-11 md:h-10 rounded-lg flex items-center justify-center"
               title="View Notifications"
               aria-label="View notifications"
             >
@@ -380,7 +387,7 @@ export const TopNav: React.FC<TopNavProps> = ({
               <button
                 type="button"
                 onClick={() => handleMobileAction(onSignOut)}
-                className="group sidebar-action-item h-8 w-8 rounded-md flex items-center justify-center shrink-0"
+                className="group sidebar-action-item h-9 w-9 md:h-8 md:w-8 rounded-md flex items-center justify-center shrink-0"
                 title="Disconnect Google Workspace"
                 aria-label="Disconnect Google Workspace"
               >
@@ -392,7 +399,7 @@ export const TopNav: React.FC<TopNavProps> = ({
               type="button"
               onClick={() => handleMobileAction(onSignIn)}
               title="Sign in with Google"
-              className={`group sidebar-action-item h-10 rounded-lg text-xs font-semibold flex items-center ${
+              className={`group sidebar-action-item h-11 md:h-10 rounded-lg text-xs font-semibold flex items-center ${
                 isCollapsed ? 'justify-center px-0' : 'justify-center gap-2 px-2.5'
               } whitespace-nowrap w-full`}
             >
@@ -419,6 +426,34 @@ export const TopNav: React.FC<TopNavProps> = ({
           )}
         </div>
       </div>
+
+      {/* Fixed Mobile Bottom Navigation Bar (< md) */}
+      <nav
+        aria-label="Mobile quick view navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-[var(--bg-surface-low)]/95 backdrop-blur-xl border-t border-[var(--border-subtle)] grid grid-cols-5 items-center px-1"
+      >
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleSelectNav(item.id)}
+              className={`flex flex-col items-center justify-center h-full gap-0.5 rounded-lg transition-colors ${
+                isActive
+                  ? 'text-[var(--accent-primary)] font-semibold'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="text-[10px] leading-tight truncate max-w-[60px]">
+                {item.shortLabel}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
     </header>
   );
 };

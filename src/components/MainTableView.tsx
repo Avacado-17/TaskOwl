@@ -806,7 +806,7 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
           <button
             type="button"
             onClick={() => onRequestDeleteTask(task)}
-            className="opacity-0 group-hover:opacity-100 p-1 rounded text-[var(--text-muted)] hover:text-red-500 transition-all"
+            className="opacity-70 md:opacity-0 md:group-hover:opacity-100 p-1 rounded text-[var(--text-muted)] hover:text-red-500 transition-all"
             title="Delete task"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -818,17 +818,249 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
     return null;
   };
 
+  const renderMobileTaskCard = (task: Task, isDoneGroup: boolean) => {
+    const statusInfo = STATUS_CONFIG[task.lane];
+    const priorityInfo = PRIORITY_CONFIG[task.priority];
+    const isSelected = selectedTaskIds.has(task.id);
+    const matchedMemberId =
+      workspaceMembers.find(
+        (m) =>
+          (task.assignee.email &&
+            m.email.toLowerCase() === task.assignee.email.toLowerCase()) ||
+          m.name.toLowerCase() === task.assignee.name.toLowerCase()
+      )?.id || '';
+
+    const formatLocalDateTimeForInput = (isoStr: string) => {
+      try {
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return '';
+        return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16);
+      } catch {
+        return '';
+      }
+    };
+
+    return (
+      <div
+        key={task.id}
+        className={`p-3.5 space-y-3 transition-colors ${
+          isSelected ? 'bg-[var(--bg-surface-high)]/75' : ''
+        } ${isDoneGroup ? 'opacity-85' : ''}`}
+      >
+        {/* Top Row: Checkbox + Title + Edit/Delete */}
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
+            <label className="pt-0.5 flex items-center justify-center min-w-[28px] min-h-[28px] cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={isSelected}
+                onChange={() => handleToggleSelectTask(task.id)}
+                className="w-4 h-4 rounded border-[var(--border-strong)] bg-transparent text-[var(--accent-primary)] cursor-pointer"
+                aria-label={`Select ${task.title}`}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => onEditTask(task)}
+              className={`text-left text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] leading-snug break-words min-w-0 flex-1 ${
+                isDoneGroup ? 'line-through text-[var(--text-secondary)]' : ''
+              }`}
+            >
+              {task.title}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => onEditTask(task)}
+              className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-high)] transition-colors"
+              aria-label={`Edit ${task.title}`}
+            >
+              <MessageSquare className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onRequestDeleteTask(task)}
+              className="p-2 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
+              aria-label={`Delete ${task.title}`}
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Status & Priority Quick Selectors */}
+        <div className="grid grid-cols-2 gap-2">
+          <div className="relative">
+            <select
+              value={task.lane}
+              onChange={(e) => handleStatusChange(task, e.target.value as LaneType)}
+              aria-label={`Status for ${task.title}`}
+              className="w-full appearance-none pl-3 pr-7 py-2 rounded-lg font-semibold text-xs text-center shadow-xs cursor-pointer focus:outline-none"
+              style={{
+                backgroundColor: statusInfo.bg,
+                color: statusInfo.text,
+              }}
+            >
+              {(['backlog', 'in_progress', 'review', 'done'] as LaneType[]).map((lane) => (
+                <option
+                  key={lane}
+                  value={lane}
+                  className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                >
+                  {STATUS_CONFIG[lane].label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none opacity-80"
+              style={{ color: statusInfo.text }}
+            />
+          </div>
+
+          <div className="relative">
+            <select
+              value={task.priority}
+              onChange={(e) => handlePriorityChange(task.id, e.target.value as PriorityType)}
+              aria-label={`Priority for ${task.title}`}
+              className="w-full appearance-none pl-3 pr-7 py-2 rounded-lg font-semibold text-xs text-center shadow-xs cursor-pointer focus:outline-none"
+              style={{
+                backgroundColor: priorityInfo.bg,
+                color: priorityInfo.text,
+              }}
+            >
+              {(['urgent', 'high', 'medium', 'low'] as PriorityType[]).map((p) => (
+                <option
+                  key={p}
+                  value={p}
+                  className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                >
+                  {PRIORITY_CONFIG[p].label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none opacity-80"
+              style={{ color: priorityInfo.text }}
+            />
+          </div>
+        </div>
+
+        {/* Bottom Metadata Row: Owner + Due Date + Calendar Sync */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          {/* Owner */}
+          <div className="flex items-center gap-2 min-w-0">
+            <div
+              className={`w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 overflow-hidden ${
+                isDoneGroup
+                  ? 'bg-emerald-900/60 border border-emerald-500/30 text-emerald-400'
+                  : 'bg-[var(--accent-container)] text-white'
+              }`}
+            >
+              {task.assignee.avatar ? (
+                <img
+                  src={task.assignee.avatar}
+                  alt={task.assignee.name}
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                task.assignee.initials || task.assignee.name.charAt(0)
+              )}
+            </div>
+            {onUpdateTaskAssignee && workspaceMembers.length > 0 ? (
+              <select
+                value={matchedMemberId}
+                onChange={(e) => {
+                  const member = workspaceMembers.find((m) => m.id === e.target.value);
+                  if (member) {
+                    onUpdateTaskAssignee(task.id, {
+                      name: member.name,
+                      email: member.email,
+                      role: member.role,
+                      initials: member.initials,
+                      ...(member.avatar ? { avatar: member.avatar } : {}),
+                    });
+                  }
+                }}
+                aria-label={`Assign ${task.title}`}
+                className="bg-transparent text-xs text-[var(--text-secondary)] focus:outline-none truncate max-w-[120px] py-1"
+              >
+                {!matchedMemberId && <option value="">{task.assignee.name}</option>}
+                {workspaceMembers.map((member) => (
+                  <option
+                    key={member.id}
+                    value={member.id}
+                    className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                  >
+                    {member.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="text-xs text-[var(--text-secondary)] truncate max-w-[120px]">
+                {task.assignee.name}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Native date-time picker triggered cleanly on tap */}
+            <label className="relative inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)] cursor-pointer">
+              {isDoneGroup ? (
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+              ) : (
+                <Clock className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+              )}
+              <span>{formatDueDate(task.deadline)}</span>
+              <input
+                type="datetime-local"
+                value={formatLocalDateTimeForInput(task.deadline)}
+                onChange={(e) => {
+                  if (e.target.value && onUpdateTaskDeadline) {
+                    onUpdateTaskDeadline(task.id, new Date(e.target.value).toISOString());
+                  }
+                }}
+                aria-label={`Due date for ${task.title}`}
+                className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+              />
+            </label>
+
+            {task.syncedToCalendar ? (
+              <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-medium px-2 py-1">
+                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                Synced
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onSyncTaskToCalendar(task)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-[var(--bg-surface-high)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors"
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                Sync
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="w-full flex flex-col space-y-4 animate-in fade-in duration-200">
       {/* Sleek Minimal Toolbar: Search, Filters, and New Task */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
         {/* Left: View Title & Quick Filters */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <h1 className="text-lg font-bold tracking-tight text-[var(--text-primary)] font-heading">
             Main Table
           </h1>
 
-          <div className="h-4 w-px bg-[var(--border-subtle)]" />
+          <div className="hidden sm:block h-4 w-px bg-[var(--border-subtle)]" />
 
           {/* Person filter */}
           <div className="relative">
@@ -836,7 +1068,7 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
               value={selectedPerson}
               onChange={(e) => setSelectedPerson(e.target.value)}
               aria-label="Filter tasks by owner"
-              className="appearance-none pl-7 pr-6 py-1 text-xs rounded-md bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:outline-none cursor-pointer font-medium"
+              className="appearance-none pl-7 pr-6 py-1.5 sm:py-1 text-xs rounded-md bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:outline-none cursor-pointer font-medium"
             >
               <option value="all">Owner: All</option>
               {allAssignees.map((name) => (
@@ -855,7 +1087,7 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
               aria-label="Filter tasks by priority"
-              className="appearance-none pl-7 pr-6 py-1 text-xs rounded-md bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:outline-none cursor-pointer font-medium"
+              className="appearance-none pl-7 pr-6 py-1.5 sm:py-1 text-xs rounded-md bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:outline-none cursor-pointer font-medium"
             >
               <option value="all">Priority: All</option>
               <option value="urgent">Critical</option>
@@ -873,7 +1105,7 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
               aria-label="Sort tasks by"
-              className="appearance-none pl-7 pr-6 py-1 text-xs rounded-md bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:outline-none cursor-pointer font-medium"
+              className="appearance-none pl-7 pr-6 py-1.5 sm:py-1 text-xs rounded-md bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:outline-none cursor-pointer font-medium"
             >
               <option value="deadline">Sort: Due date</option>
               <option value="priority">Sort: Priority</option>
@@ -885,15 +1117,15 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
         </div>
 
         {/* Right: Search & Action */}
-        <div className="flex items-center gap-2">
-          <div className="relative sm:w-56">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[180px] sm:flex-none sm:w-56">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               placeholder="Search tasks..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1 text-xs rounded-md bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
+              className="w-full pl-8 pr-3 py-1.5 sm:py-1 text-xs rounded-md bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
             />
           </div>
 
@@ -901,7 +1133,7 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
             <button
               type="button"
               onClick={onOpenWorkspaceMembers}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-[var(--bg-surface-lowest)] hover:bg-[var(--bg-surface-high)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all whitespace-nowrap"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-md bg-[var(--bg-surface-lowest)] hover:bg-[var(--bg-surface-high)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all whitespace-nowrap"
               title="Add people by email to this workspace"
             >
               <UserPlus className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
@@ -913,7 +1145,7 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
             <button
               type="button"
               onClick={onOpenShareWorkspace}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-[var(--bg-surface-lowest)] hover:bg-[var(--bg-surface-high)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-all whitespace-nowrap"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-md bg-[var(--bg-surface-lowest)] hover:bg-[var(--bg-surface-high)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-all whitespace-nowrap"
               title="Share workspace via unrestricted link"
             >
               <Share2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
@@ -923,7 +1155,7 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
 
           <button
             onClick={() => onOpenNewTaskModal('backlog')}
-            className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-text)] hover:opacity-90 shadow-sm transition-all whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3 py-1.5 sm:py-1 text-xs font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-text)] hover:opacity-90 shadow-sm transition-all whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             New task
@@ -957,89 +1189,48 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
           </div>
         </div>
 
-        {/* Table Rows & Columns */}
+        {/* Table Rows & Columns (Desktop) + Touch Cards (Mobile) */}
         {isGroupOpen && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              {/* Header row */}
-              <thead>
-                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-low)] text-[var(--text-secondary)] font-semibold text-[11px]">
-                  <th className="w-10 px-3 py-2 text-center">
+          <>
+            {/* Mobile Card Layout (< md) */}
+            <div className="md:hidden divide-y divide-[var(--border-subtle)]/70">
+              {activeTasks.length === 0 ? (
+                <div className="py-8 px-4 text-center text-xs text-[var(--text-muted)]">
+                  No deliverables in this workspace yet. Type a task title below or tap{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenNewTaskModal('backlog')}
+                    className="text-[var(--accent-primary)] font-semibold hover:underline"
+                  >
+                    + New task
+                  </button>{' '}
+                  to get started.
+                </div>
+              ) : (
+                activeTasks.map((task) => renderMobileTaskCard(task, false))
+              )}
+
+              {/* Mobile Inline Task Add Form */}
+              <div className="p-3.5 bg-[var(--bg-surface-lowest)]/50 border-t border-[var(--border-subtle)]">
+                <form onSubmit={handleInlineAddSubmit} className="space-y-2">
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus-within:border-[var(--accent-primary)]">
+                    <Plus className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
                     <input
-                      type="checkbox"
-                      checked={
-                        activeTasks.length > 0 &&
-                        activeTasks.every((t) => selectedTaskIds.has(t.id))
-                      }
-                      onChange={() => handleToggleSelectAll(false)}
-                      className="rounded border-[var(--border-strong)] bg-transparent text-[var(--accent-primary)] cursor-pointer"
+                      type="text"
+                      placeholder="+ Add task..."
+                      value={inlineTaskTitle}
+                      onChange={(e) => setInlineTaskTitle(e.target.value)}
+                      className="w-full bg-transparent text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none"
                     />
-                  </th>
-                  {tableColumnOrder.map((colKey) => renderTableHeaderCell(colKey))}
-                </tr>
-              </thead>
-
-              {/* Rows */}
-              <tbody className="divide-y divide-[var(--border-subtle)]/70">
-                {activeTasks.map((task) => {
-                  const isSelected = selectedTaskIds.has(task.id);
-
-                  return (
-                    <tr
-                      key={task.id}
-                      draggable
-                      onDragStart={(e) => handleRowDragStart(e, task.id)}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => handleRowDrop(e, task.id)}
-                      className={`group hover:bg-[var(--bg-surface-high)]/60 transition-colors ${
-                        isSelected ? 'bg-[var(--bg-surface-high)]/80' : ''
-                      }`}
-                    >
-                      {/* Checkbox */}
-                      <td className="w-10 px-3 py-2.5 text-center">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => handleToggleSelectTask(task.id)}
-                          className="rounded border-[var(--border-strong)] bg-transparent text-[var(--accent-primary)] cursor-pointer"
-                        />
-                      </td>
-
-                      {tableColumnOrder.map((colKey) =>
-                        renderTableCell(colKey, task, false)
-                      )}
-                    </tr>
-                  );
-                })}
-
-                {activeTasks.length === 0 && (
-                  <tr>
-                    <td colSpan={tableColumnOrder.length + 1} className="py-8 text-center text-xs text-[var(--text-muted)]">
-                      No deliverables in this workspace yet. Type a task title below or click <span onClick={() => onOpenNewTaskModal('backlog')} className="text-[var(--accent-primary)] font-semibold cursor-pointer hover:underline">+ New task</span> to get started.
-                    </td>
-                  </tr>
-                )}
-
-                {/* Inline Task Add Row at Bottom of Group */}
-                <tr className="bg-[var(--bg-surface-lowest)]/50 border-t border-[var(--border-subtle)]">
-                  <td className="w-10 px-3 py-2 text-center text-[var(--text-muted)]">
-                    <Plus className="w-3.5 h-3.5 mx-auto" />
-                  </td>
-                  <td colSpan={tableColumnOrder.length} className="px-3 py-1.5">
-                    <form onSubmit={handleInlineAddSubmit} className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        placeholder="+ Add task..."
-                        value={inlineTaskTitle}
-                        onChange={(e) => setInlineTaskTitle(e.target.value)}
-                        className="w-full bg-transparent text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none py-1"
-                      />
+                  </div>
+                  {(workspaceMembers.length > 0 || inlineTaskTitle.trim()) && (
+                    <div className="flex items-center gap-2">
                       {workspaceMembers.length > 0 && (
                         <select
                           value={inlineAssigneeId}
                           onChange={(e) => setInlineAssigneeId(e.target.value)}
                           aria-label="Assign new task to"
-                          className="px-2 py-1 text-[11px] rounded-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-primary)] shrink-0 max-w-[160px]"
+                          className="flex-1 px-2.5 py-2 text-xs rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-primary)]"
                         >
                           <option value="">Assign: Me</option>
                           {workspaceMembers.map((m) => (
@@ -1052,17 +1243,123 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
                       {inlineTaskTitle.trim() && (
                         <button
                           type="submit"
-                          className="px-2.5 py-1 text-xs font-semibold rounded bg-[var(--accent-primary)] text-[var(--accent-primary-text)] shrink-0"
+                          className="px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-text)] shrink-0"
                         >
-                          Add
+                          Add Task
                         </button>
                       )}
-                    </form>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  )}
+                </form>
+              </div>
+            </div>
+
+            {/* Desktop Table Layout (md+) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                {/* Header row */}
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-low)] text-[var(--text-secondary)] font-semibold text-[11px]">
+                    <th className="w-10 px-3 py-2 text-center">
+                      <input
+                        type="checkbox"
+                        checked={
+                          activeTasks.length > 0 &&
+                          activeTasks.every((t) => selectedTaskIds.has(t.id))
+                        }
+                        onChange={() => handleToggleSelectAll(false)}
+                        className="rounded border-[var(--border-strong)] bg-transparent text-[var(--accent-primary)] cursor-pointer"
+                      />
+                    </th>
+                    {tableColumnOrder.map((colKey) => renderTableHeaderCell(colKey))}
+                  </tr>
+                </thead>
+
+                {/* Rows */}
+                <tbody className="divide-y divide-[var(--border-subtle)]/70">
+                  {activeTasks.map((task) => {
+                    const isSelected = selectedTaskIds.has(task.id);
+
+                    return (
+                      <tr
+                        key={task.id}
+                        draggable
+                        onDragStart={(e) => handleRowDragStart(e, task.id)}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => handleRowDrop(e, task.id)}
+                        className={`group hover:bg-[var(--bg-surface-high)]/60 transition-colors ${
+                          isSelected ? 'bg-[var(--bg-surface-high)]/80' : ''
+                        }`}
+                      >
+                        {/* Checkbox */}
+                        <td className="w-10 px-3 py-2.5 text-center">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => handleToggleSelectTask(task.id)}
+                            className="rounded border-[var(--border-strong)] bg-transparent text-[var(--accent-primary)] cursor-pointer"
+                          />
+                        </td>
+
+                        {tableColumnOrder.map((colKey) =>
+                          renderTableCell(colKey, task, false)
+                        )}
+                      </tr>
+                    );
+                  })}
+
+                  {activeTasks.length === 0 && (
+                    <tr>
+                      <td colSpan={tableColumnOrder.length + 1} className="py-8 text-center text-xs text-[var(--text-muted)]">
+                        No deliverables in this workspace yet. Type a task title below or click <span onClick={() => onOpenNewTaskModal('backlog')} className="text-[var(--accent-primary)] font-semibold cursor-pointer hover:underline">+ New task</span> to get started.
+                      </td>
+                    </tr>
+                  )}
+
+                  {/* Inline Task Add Row at Bottom of Group */}
+                  <tr className="bg-[var(--bg-surface-lowest)]/50 border-t border-[var(--border-subtle)]">
+                    <td className="w-10 px-3 py-2 text-center text-[var(--text-muted)]">
+                      <Plus className="w-3.5 h-3.5 mx-auto" />
+                    </td>
+                    <td colSpan={tableColumnOrder.length} className="px-3 py-1.5">
+                      <form onSubmit={handleInlineAddSubmit} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="+ Add task..."
+                          value={inlineTaskTitle}
+                          onChange={(e) => setInlineTaskTitle(e.target.value)}
+                          className="w-full bg-transparent text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none py-1"
+                        />
+                        {workspaceMembers.length > 0 && (
+                          <select
+                            value={inlineAssigneeId}
+                            onChange={(e) => setInlineAssigneeId(e.target.value)}
+                            aria-label="Assign new task to"
+                            className="px-2 py-1 text-[11px] rounded-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-primary)] shrink-0 max-w-[160px]"
+                          >
+                            <option value="">Assign: Me</option>
+                            {workspaceMembers.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        {inlineTaskTitle.trim() && (
+                          <button
+                            type="submit"
+                            className="px-2.5 py-1 text-xs font-semibold rounded bg-[var(--accent-primary)] text-[var(--accent-primary-text)] shrink-0"
+                          >
+                            Add
+                          </button>
+                        )}
+                      </form>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
@@ -1093,58 +1390,64 @@ export const MainTableView: React.FC<MainTableViewProps> = ({
           </div>
 
           {isDoneGroupOpen && (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-low)] text-[var(--text-secondary)] font-semibold text-[11px]">
-                    <th className="w-10 px-3 py-2 text-center">
-                      <input
-                        type="checkbox"
-                        checked={
-                          doneTasks.length > 0 &&
-                          doneTasks.every((t) => selectedTaskIds.has(t.id))
-                        }
-                        onChange={() => handleToggleSelectAll(true)}
-                        className="rounded border-[var(--border-strong)] bg-transparent text-[var(--accent-primary)] cursor-pointer"
-                      />
-                    </th>
-                    {tableColumnOrder.map((colKey) => renderTableHeaderCell(colKey))}
-                  </tr>
-                </thead>
+            <>
+              <div className="md:hidden divide-y divide-[var(--border-subtle)]/70">
+                {doneTasks.map((task) => renderMobileTaskCard(task, true))}
+              </div>
 
-                <tbody className="divide-y divide-[var(--border-subtle)]/70">
-                  {doneTasks.map((task) => {
-                    const isSelected = selectedTaskIds.has(task.id);
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-low)] text-[var(--text-secondary)] font-semibold text-[11px]">
+                      <th className="w-10 px-3 py-2 text-center">
+                        <input
+                          type="checkbox"
+                          checked={
+                            doneTasks.length > 0 &&
+                            doneTasks.every((t) => selectedTaskIds.has(t.id))
+                          }
+                          onChange={() => handleToggleSelectAll(true)}
+                          className="rounded border-[var(--border-strong)] bg-transparent text-[var(--accent-primary)] cursor-pointer"
+                        />
+                      </th>
+                      {tableColumnOrder.map((colKey) => renderTableHeaderCell(colKey))}
+                    </tr>
+                  </thead>
 
-                    return (
-                      <tr
-                        key={task.id}
-                        draggable
-                        onDragStart={(e) => handleRowDragStart(e, task.id)}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={(e) => handleRowDrop(e, task.id)}
-                        className={`group hover:bg-[var(--bg-surface-high)]/60 transition-colors opacity-85 hover:opacity-100 ${
-                          isSelected ? 'bg-[var(--bg-surface-high)]/80' : ''
-                        }`}
-                      >
-                        <td className="w-10 px-3 py-2.5 text-center">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => handleToggleSelectTask(task.id)}
-                            className="rounded border-[var(--border-strong)] bg-transparent text-[var(--accent-primary)] cursor-pointer"
-                          />
-                        </td>
+                  <tbody className="divide-y divide-[var(--border-subtle)]/70">
+                    {doneTasks.map((task) => {
+                      const isSelected = selectedTaskIds.has(task.id);
 
-                        {tableColumnOrder.map((colKey) =>
-                          renderTableCell(colKey, task, true)
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                      return (
+                        <tr
+                          key={task.id}
+                          draggable
+                          onDragStart={(e) => handleRowDragStart(e, task.id)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => handleRowDrop(e, task.id)}
+                          className={`group hover:bg-[var(--bg-surface-high)]/60 transition-colors opacity-85 hover:opacity-100 ${
+                            isSelected ? 'bg-[var(--bg-surface-high)]/80' : ''
+                          }`}
+                        >
+                          <td className="w-10 px-3 py-2.5 text-center">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => handleToggleSelectTask(task.id)}
+                              className="rounded border-[var(--border-strong)] bg-transparent text-[var(--accent-primary)] cursor-pointer"
+                            />
+                          </td>
+
+                          {tableColumnOrder.map((colKey) =>
+                            renderTableCell(colKey, task, true)
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       )}

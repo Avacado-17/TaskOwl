@@ -80,6 +80,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [draggedLaneId, setDraggedLaneId] = useState<LaneType | null>(null);
   const [activeMenuTaskId, setActiveMenuTaskId] = useState<string | null>(null);
+  const [mobileActiveLane, setMobileActiveLane] = useState<LaneType | 'all'>('backlog');
 
   const [pieMode, setPieMode] = useState<'resource' | 'status'>('resource');
 
@@ -572,8 +573,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         </div>
 
         {/* Bar Graph: 14-Day Sprint Velocity & Ingestion (7 Spans) */}
-        <div className="lg:col-span-7 p-5 rounded-xl card-sheen border border-[var(--border-subtle)] flex flex-col justify-between relative overflow-hidden">
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] mb-2">
+        <div className="lg:col-span-7 p-4 sm:p-5 rounded-xl card-sheen border border-[var(--border-subtle)] flex flex-col justify-between relative overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)] mb-2">
             <div className="flex items-center gap-2">
               <BarChart2 className="w-4 h-4 text-[var(--accent-secondary)]" />
               <h2 className="text-sm font-bold text-[var(--text-primary)] font-heading">
@@ -607,7 +608,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   tick={{
                     fill: isDark ? '#71717a' : '#64748b',
                     fontSize: 10,
-                    fontFamily: 'JetBrains Mono',
+                    fontFamily: "'DM Sans', system-ui, sans-serif",
                   }}
                   interval={2}
                 />
@@ -617,7 +618,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   tick={{
                     fill: isDark ? '#71717a' : '#64748b',
                     fontSize: 10,
-                    fontFamily: 'JetBrains Mono',
+                    fontFamily: "'DM Sans', system-ui, sans-serif",
                   }}
                   allowDecimals={false}
                 />
@@ -687,12 +688,12 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             <Users className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-[var(--bg-surface-lowest)] rounded-lg border border-[var(--border-subtle)]">
+          <div className="flex items-center gap-1 p-1 bg-[var(--bg-surface-lowest)] rounded-lg border border-[var(--border-subtle)] overflow-x-auto max-w-full">
             {(['all', 'urgent', 'high', 'medium', 'low'] as const).map((p) => (
               <button
                 key={p}
                 onClick={() => setPriorityFilter(p)}
-                className={`px-2.5 py-1 text-xs font-mono uppercase tracking-wider rounded-md transition-all whitespace-nowrap ${
+                className={`px-2.5 py-1.5 sm:py-1 text-xs font-mono uppercase tracking-wider rounded-md transition-all whitespace-nowrap shrink-0 ${
                   priorityFilter === p
                     ? 'bg-[var(--bg-surface-high)] text-[var(--accent-primary)] font-bold shadow-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -718,11 +719,42 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         </div>
       </div>
 
-      {/* 4 Agile Kanban Lanes (Draggable Columns) */}
+      {/* Mobile Lane Switcher (< md) */}
+      <div className="md:hidden grid grid-cols-5 gap-1 p-1 rounded-xl bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)]">
+        {[
+          { id: 'backlog' as const, label: 'To-Do', count: getLaneTasks('backlog').length },
+          { id: 'in_progress' as const, label: 'Working', count: getLaneTasks('in_progress').length },
+          { id: 'review' as const, label: 'Review', count: getLaneTasks('review').length },
+          { id: 'done' as const, label: 'Done', count: getLaneTasks('done').length },
+          { id: 'all' as const, label: 'All', count: filteredTasks.length },
+        ].map((tab) => {
+          const isActive = mobileActiveLane === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setMobileActiveLane(tab.id)}
+              className={`py-2 px-1 rounded-lg text-[11px] font-medium transition-colors flex flex-col items-center justify-center gap-0.5 ${
+                isActive
+                  ? 'bg-[var(--bg-surface-high)] text-[var(--accent-primary)] font-semibold shadow-xs border border-[var(--border-subtle)]'
+                  : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              <span className="truncate max-w-full">{tab.label}</span>
+              <span className="text-[10px] font-mono-num text-[var(--text-muted)]">
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 4 Agile Kanban Lanes (Draggable Columns on Desktop, Switchable on Mobile) */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
         {orderedLanes.map((lane: { id: LaneType; title: string; subtitle: string }) => {
           const laneTasks = getLaneTasks(lane.id);
           const laneColor = STATUS_CONFIG[lane.id].bg;
+          const hiddenOnMobile = mobileActiveLane !== 'all' && mobileActiveLane !== lane.id;
 
           return (
             <div
@@ -736,7 +768,9 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   handleDrop(e, lane.id);
                 }
               }}
-              className="rounded-xl bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)] flex flex-col min-h-[520px] transition-colors group/lane"
+              className={`${
+                hiddenOnMobile ? 'hidden md:flex' : 'flex'
+              } rounded-xl bg-[var(--bg-surface-lowest)] border border-[var(--border-subtle)] flex-col min-h-[260px] md:min-h-[520px] transition-colors group/lane`}
             >
               {/* Draggable Lane Header */}
               <div
@@ -1015,14 +1049,14 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                         </div>
 
                         {/* Quick Lane Navigation Arrows */}
-                        <div className="mt-2 pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                        <div className="mt-2 pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs md:text-[11px] text-[var(--text-muted)]">
                           {lane.id !== 'backlog' ? (
                             <button
                               onClick={() => moveLane(task, 'prev')}
-                              className="hover:text-[var(--text-primary)] flex items-center gap-0.5 transition-colors"
+                              className="hover:text-[var(--text-primary)] flex items-center gap-1 py-1.5 px-2 md:py-0 md:px-0 rounded-md bg-[var(--bg-surface-lowest)] md:bg-transparent border border-[var(--border-subtle)] md:border-0 transition-colors"
                               title="Move left"
                             >
-                              <ArrowLeft className="w-3 h-3" />
+                              <ArrowLeft className="w-3.5 h-3.5 md:w-3 md:h-3" />
                               Prev
                             </button>
                           ) : (
@@ -1032,11 +1066,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                           {lane.id !== 'done' ? (
                             <button
                               onClick={() => moveLane(task, 'next')}
-                              className="hover:text-[var(--accent-primary)] flex items-center gap-0.5 transition-colors"
+                              className="hover:text-[var(--accent-primary)] flex items-center gap-1 py-1.5 px-2 md:py-0 md:px-0 rounded-md bg-[var(--bg-surface-lowest)] md:bg-transparent border border-[var(--border-subtle)] md:border-0 transition-colors"
                               title="Advance lane"
                             >
                               Next
-                              <ArrowRight className="w-3 h-3" />
+                              <ArrowRight className="w-3.5 h-3.5 md:w-3 md:h-3" />
                             </button>
                           ) : (
                             <span className="text-[var(--accent-secondary)] flex items-center gap-1 text-[10px] font-mono">

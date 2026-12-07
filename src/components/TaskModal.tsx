@@ -218,8 +218,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
-      <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--border-strong)] card-sheen shadow-2xl relative p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
+      <div className="w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-xl border border-[var(--border-strong)] card-sheen shadow-2xl relative p-4 sm:p-6">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-1 rounded-md"
@@ -273,7 +273,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           </div>
 
           {/* Lane & Priority Grid */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-1">
                 Kanban Lane
@@ -308,7 +308,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           </div>
 
           {/* Deadline & Estimated Hours */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-1 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
@@ -410,7 +410,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             )}
 
             {(selectedMemberId === 'custom' || workspaceMembers.length === 0) && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] text-[var(--text-muted)] mb-1">
                     Assignee Name
@@ -453,12 +453,12 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           </div>
 
           {/* Google Calendar Real-Time Sync Option */}
-          <div className="p-3 rounded-xl bg-[var(--bg-surface-high)] border border-[var(--border-subtle)] flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-7 h-7 rounded-md bg-[var(--bg-surface-lowest)] flex items-center justify-center border border-[var(--border-subtle)]">
+          <div className="p-3 rounded-xl bg-[var(--bg-surface-high)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-7 h-7 rounded-md bg-[var(--bg-surface-lowest)] flex items-center justify-center border border-[var(--border-subtle)] shrink-0">
                 <Calendar className="w-4 h-4 text-[var(--accent-primary)]" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-xs font-semibold text-[var(--text-primary)] block">
                   Sync to Google Calendar
                 </span>
@@ -469,7 +469,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 </span>
               </div>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer">
+            <label className="relative inline-flex items-center cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 disabled={!isGoogleConnected}

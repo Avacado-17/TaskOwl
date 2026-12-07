@@ -126,7 +126,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
             <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-2.5">
               Theme Mode
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => onUpdateCustomization({ themeMode: 'dark' })}
@@ -312,7 +312,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
 
               {COLOR_PALETTE_FAMILIES.map((family) => (
                 <div key={family.id} className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-[var(--text-secondary)] w-28 truncate shrink-0">
+                  <span className="text-[11px] font-medium text-[var(--text-secondary)] w-22 sm:w-28 truncate shrink-0">
                     {family.name}
                   </span>
 
@@ -379,7 +379,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
             <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-2.5">
               Interface Density
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => onUpdateCustomization({ density: 'comfortable' })}
