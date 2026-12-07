@@ -480,3 +480,4 @@ export const TaskVelocityChart: React.FC<TaskVelocityChartProps> = ({
     </div>
   );
 };
+

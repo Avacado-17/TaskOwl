@@ -46,6 +46,3 @@ export const DEFAULT_CUSTOMIZATION: DashboardCustomization = {
   kanbanLaneOrder: ['backlog', 'in_progress', 'review', 'done'],
   tableColumnOrder: ['select', 'task', 'owner', 'status', 'deadline', 'priority', 'calendar', 'actions'],
 };
-
-
-

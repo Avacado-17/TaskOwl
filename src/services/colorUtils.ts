@@ -204,3 +204,4 @@ export function applyThemeAndAccentToDom(themeMode: 'dark' | 'light', accentHex:
   root.style.setProperty('--accent-container-bg', containerRgba);
   root.style.setProperty('--glow-primary', `0 0 20px ${glowRgba}`);
 }
+

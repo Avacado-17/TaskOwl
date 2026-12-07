@@ -599,3 +599,4 @@ export const AutomationsHub: React.FC<AutomationsHubProps> = ({
     </div>
   );
 };
+

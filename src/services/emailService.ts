@@ -68,4 +68,3 @@ export function formatCustomReminderHtml(
 
   return escapeHtml(resolved).replace(/\r?\n/g, '<br />');
 }
-

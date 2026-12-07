@@ -127,3 +127,4 @@ export function deriveInitials(nameOrEmail: string): string {
   }
   return clean.slice(0, 2).toUpperCase();
 }
+

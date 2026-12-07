@@ -146,3 +146,4 @@ export interface GoogleCalendarEvent {
   htmlLink?: string;
   isTaskSynced?: boolean;
 }
+

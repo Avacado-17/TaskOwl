@@ -474,3 +474,4 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
     </div>
   );
 };
+
