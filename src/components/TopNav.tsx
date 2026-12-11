@@ -18,6 +18,7 @@ import {
   PanelLeftOpen,
   Menu,
   X,
+  RefreshCw,
 } from 'lucide-react';
 import { ThemeMode } from '../types';
 
@@ -29,6 +30,7 @@ interface TopNavProps {
   onToggleTheme: () => void;
   onOpenCustomizer: () => void;
   user: User | null;
+  hasOAuthToken?: boolean;
   onSignIn: () => void;
   onSignOut: () => void;
   unreadCount: number;
@@ -61,6 +63,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   onToggleTheme,
   onOpenCustomizer,
   user,
+  hasOAuthToken = false,
   onSignIn,
   onSignOut,
   unreadCount,
@@ -356,43 +359,63 @@ export const TopNav: React.FC<TopNavProps> = ({
 
           {/* Google Account Footer */}
           {user ? (
-            <div
-              className={`flex items-center ${
-                isCollapsed ? 'flex-col gap-1.5' : 'justify-between gap-2 px-2 py-1.5'
-              } rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]/70`}
-            >
-              <div
-                className="flex items-center gap-2 min-w-0"
-                title={user.email || user.displayName || 'Connected Account'}
-              >
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt={user.displayName || 'User'}
-                    className="w-6 h-6 rounded-full object-cover shrink-0"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <div className="w-6 h-6 rounded-full bg-[var(--accent-container)] text-white text-[10px] font-bold flex items-center justify-center font-mono shrink-0">
-                    {(user.displayName || user.email || 'U').charAt(0).toUpperCase()}
-                  </div>
-                )}
-                {!isCollapsed && (
-                  <span className="text-xs font-medium text-[var(--text-primary)] truncate">
-                    {user.displayName?.split(' ')[0] || user.email?.split('@')[0]}
-                  </span>
-                )}
-              </div>
+            <div className="flex flex-col gap-1.5">
+              {!hasOAuthToken && (
+                <button
+                  type="button"
+                  onClick={() => handleMobileAction(onSignIn)}
+                  title="Reconnect Google Workspace to refresh Calendar & Gmail token"
+                  className={`group sidebar-action-item h-10 md:h-9 rounded-lg text-xs font-semibold flex items-center ${
+                    isCollapsed ? 'justify-center px-0' : 'justify-center gap-2 px-2.5'
+                  } whitespace-nowrap w-full border border-amber-500/40 text-amber-400`}
+                >
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                  {!isCollapsed && <span className="truncate">Reconnect Google</span>}
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => handleMobileAction(onSignOut)}
-                className="group sidebar-action-item h-9 w-9 md:h-8 md:w-8 rounded-md flex items-center justify-center shrink-0"
-                title="Disconnect Google Workspace"
-                aria-label="Disconnect Google Workspace"
+              <div
+                className={`flex items-center ${
+                  isCollapsed ? 'flex-col gap-1.5' : 'justify-between gap-2 px-2 py-1.5'
+                } rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]/70`}
               >
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
+                <div
+                  className="flex items-center gap-2 min-w-0"
+                  title={
+                    hasOAuthToken
+                      ? `${user.email || user.displayName || 'Connected Account'} (Google Workspace connected)`
+                      : `${user.email || user.displayName || 'Signed in'} (Click Reconnect Google to refresh Calendar access)`
+                  }
+                >
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName || 'User'}
+                      className="w-6 h-6 rounded-full object-cover shrink-0"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <div className="w-6 h-6 rounded-full bg-[var(--accent-container)] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                      {(user.displayName || user.email || 'U').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  {!isCollapsed && (
+                    <span className="text-xs font-medium text-[var(--text-primary)] truncate">
+                      {user.displayName?.split(' ')[0] || user.email?.split('@')[0]}
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleMobileAction(onSignOut)}
+                  className="group sidebar-action-item h-9 w-9 md:h-8 md:w-8 rounded-md flex items-center justify-center shrink-0"
+                  title="Disconnect Google Workspace"
+                  aria-label="Disconnect Google Workspace"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           ) : (
             <button

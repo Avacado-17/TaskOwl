@@ -426,7 +426,7 @@ export const AutomationsHub: React.FC<AutomationsHubProps> = ({
                         </span>
                       ) : (
                         <span className="text-[var(--text-muted)]">
-                          Sign in with Google in the top bar to automatically route alerts to your email
+                          Sign in with Google in the sidebar to automatically route alerts to your email
                         </span>
                       )}
                     </span>

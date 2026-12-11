@@ -62,6 +62,16 @@ export const getAccessToken = async (): Promise<string | null> => {
   return cachedAccessToken;
 };
 
+export const ensureAccessTokenInteractive = async (): Promise<{
+  user: User;
+  accessToken: string;
+} | null> => {
+  if (cachedAccessToken && auth.currentUser) {
+    return { user: auth.currentUser, accessToken: cachedAccessToken };
+  }
+  return googleSignIn();
+};
+
 export const setAccessTokenInMemory = (token: string | null) => {
   cachedAccessToken = token;
 };

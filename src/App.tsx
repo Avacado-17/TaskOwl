@@ -200,8 +200,12 @@ export default function App() {
     try {
       const events = await fetchCalendarEvents(token);
       setCalendarEvents(events);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load Google Calendar events:', err);
+      if (String(err?.message || '').includes('401')) {
+        setAccessTokenInMemory(null);
+        setHasOAuthToken(false);
+      }
     } finally {
       setIsLoadingEvents(false);
     }
@@ -715,21 +719,44 @@ export default function App() {
     }
   }, [user?.email, preferences.recipientEmail, handleUpdatePreferences]);
 
-  // Sign In with Google
-  const handleSignIn = async () => {
+  // Sign In / Reconnect Google Workspace
+  const handleSignIn = useCallback(async (): Promise<{ user: User; accessToken: string } | null> => {
     try {
       const res = await googleSignIn();
       if (res) {
         setUser(res.user);
         setHasOAuthToken(true);
         showBanner(`Connected to Google Workspace as ${res.user.displayName || res.user.email}`);
-        await loadCalendarEvents(res.accessToken);
+        void loadCalendarEvents(res.accessToken);
+        return res;
       }
+      return null;
     } catch (err: any) {
       console.error('Sign in error:', err);
       showBanner(err?.message || 'Google Sign-in failed', 'warning');
+      return null;
     }
-  };
+  }, [loadCalendarEvents, showBanner]);
+
+  // Helper for click-triggered Calendar/Gmail actions: uses cached token or opens Google popup seamlessly
+  const ensureGoogleTokenForAction = useCallback(
+    async (actionLabel: string): Promise<{ token: string; activeUser: User } | null> => {
+      const cached = await getAccessToken();
+      if (cached && user) {
+        return { token: cached, activeUser: user };
+      }
+      const res = await handleSignIn();
+      if (!res?.accessToken || !res.user) {
+        showBanner(
+          `Connect or click "Reconnect Google" in the sidebar to ${actionLabel}.`,
+          'warning'
+        );
+        return null;
+      }
+      return { token: res.accessToken, activeUser: res.user };
+    },
+    [user, handleSignIn, showBanner]
+  );
 
   // Sign Out
   const handleSignOut = async () => {
@@ -1365,14 +1392,35 @@ export default function App() {
 
   // Synchronize single task to Google Calendar
   const handleSyncTaskToCalendar = async (task: Task) => {
-    const token = await getAccessToken();
-    if (!token || !user || !activeWorkspaceId) {
-      showBanner('Click Sign in / Reconnect Google in the top bar to sync with Google Calendar.', 'warning');
+    if (!activeWorkspaceId) {
+      showBanner('Please wait for your workspace to finish loading before syncing.', 'warning');
       return;
     }
 
+    const authResult = await ensureGoogleTokenForAction('sync with Google Calendar');
+    if (!authResult) return;
+
+    let { token } = authResult;
+
     try {
-      const result = await createCalendarEvent(token, task, preferences.calendarReminderMinutes);
+      let result: { id: string; htmlLink?: string };
+      try {
+        result = await createCalendarEvent(token, task, preferences.calendarReminderMinutes);
+      } catch (firstErr: any) {
+        if (String(firstErr?.message || '').includes('401')) {
+          setAccessTokenInMemory(null);
+          setHasOAuthToken(false);
+          const refreshed = await handleSignIn();
+          if (!refreshed?.accessToken) {
+            throw firstErr;
+          }
+          token = refreshed.accessToken;
+          result = await createCalendarEvent(token, task, preferences.calendarReminderMinutes);
+        } else {
+          throw firstErr;
+        }
+      }
+
       const updatedTask = sanitizeForFirestore({
         ...task,
         syncedToCalendar: true,
@@ -1414,11 +1462,15 @@ export default function App() {
 
   // Dispatch all unsynced upcoming deliverables to Google Calendar
   const handleDispatchAllToCalendar = async () => {
-    const token = await getAccessToken();
-    if (!token || !user || !activeWorkspaceId) {
-      showBanner('Please connect Google in the top bar to sync all deliverables.', 'warning');
+    if (!activeWorkspaceId) {
+      showBanner('Please wait for your workspace to finish loading before syncing.', 'warning');
       return;
     }
+
+    const authResult = await ensureGoogleTokenForAction('sync all deliverables');
+    if (!authResult) return;
+
+    const { token } = authResult;
 
     const unsynced = tasks.filter((t) => !t.syncedToCalendar && t.lane !== 'done');
     if (unsynced.length === 0) {
@@ -1440,8 +1492,13 @@ export default function App() {
         const taskDoc = doc(db, `workspaces/${activeWorkspaceId}/tasks`, item.id);
         await setDoc(taskDoc, updatedTask);
         successCount++;
-      } catch (e) {
+      } catch (e: any) {
         console.error('Batch sync error for task:', item.title, e);
+        if (String(e?.message || '').includes('401')) {
+          setAccessTokenInMemory(null);
+          setHasOAuthToken(false);
+          break;
+        }
       }
     }
     if (preferences.audioChimesEnabled) {
@@ -1453,13 +1510,12 @@ export default function App() {
 
   // Send real Morning Executive Digest via Gmail API
   const handleSendMorningDigestEmail = async () => {
-    const token = await getAccessToken();
-    if (!token || !user) {
-      showBanner('Connect Google Workspace in the top bar to send real Gmail digests.', 'warning');
-      return;
-    }
+    const authResult = await ensureGoogleTokenForAction('send real Gmail digests');
+    if (!authResult) return;
 
-    const recipient = preferences.recipientEmail || user?.email;
+    const { token, activeUser } = authResult;
+
+    const recipient = preferences.recipientEmail || activeUser?.email;
     if (!recipient) {
       showBanner('Please connect your Google account or provide a recipient email address.', 'warning');
       return;
@@ -1815,6 +1871,7 @@ export default function App() {
         onToggleTheme={handleToggleTheme}
         onOpenCustomizer={() => setIsCustomizerOpen(true)}
         user={user}
+        hasOAuthToken={hasOAuthToken}
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
         unreadCount={notifications.filter((n) => !n.read).length}
@@ -2075,13 +2132,12 @@ export default function App() {
               showBanner(`Triggered simulated ${type} alert.`);
             }}
             onSendTestEmail={async (overrideRecipient?: string, overrideMessage?: string) => {
-              const token = await getAccessToken();
-              if (!token || !user) {
-                const msg = 'Connect Google in the top bar to dispatch real emails.';
-                showBanner(msg, 'warning');
-                throw new Error(msg);
+              const authResult = await ensureGoogleTokenForAction('dispatch real emails');
+              if (!authResult) {
+                throw new Error('Google authorization required to send real emails.');
               }
-              const recipient = (overrideRecipient || preferences.recipientEmail || user?.email || '').trim();
+              const { token, activeUser } = authResult;
+              const recipient = (overrideRecipient || preferences.recipientEmail || activeUser?.email || '').trim();
               if (!recipient) {
                 const msg = 'Please connect your Google account or enter a recipient email.';
                 showBanner(msg, 'warning');
@@ -2136,10 +2192,10 @@ export default function App() {
             tasks={tasks}
             calendarEvents={calendarEvents}
             isLoadingEvents={isLoadingEvents}
-            isGoogleConnected={!!user}
+            isGoogleConnected={!!user && hasOAuthToken}
             onRefreshEvents={async () => {
-              const token = await getAccessToken();
-              if (token) await loadCalendarEvents(token);
+              const authResult = await ensureGoogleTokenForAction('refresh Google Calendar');
+              if (authResult) await loadCalendarEvents(authResult.token);
             }}
             onSyncTaskToCalendar={handleSyncTaskToCalendar}
             onDispatchAllToCalendar={handleDispatchAllToCalendar}
