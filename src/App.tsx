@@ -58,6 +58,7 @@ import {
   AutomationLog,
   InAppNotification,
   GoogleCalendarEvent,
+  AppTab,
 } from './types';
 
 import { TopNav } from './components/TopNav';
@@ -66,11 +67,13 @@ import { ExecutiveDashboard } from './components/ExecutiveDashboard';
 import { KanbanBoard } from './components/KanbanBoard';
 import { AutomationsHub } from './components/AutomationsHub';
 import { CalendarScheduleView } from './components/CalendarScheduleView';
+import { PomodoroView } from './components/PomodoroView';
 import { TaskModal } from './components/TaskModal';
 import { NotificationCenter } from './components/NotificationCenter';
 import { ConfirmationModal } from './components/ConfirmationModal';
 import { DashboardCustomizerModal } from './components/DashboardCustomizerModal';
 import { WorkspaceMembersModal } from './components/WorkspaceMembersModal';
+import { usePomodoroTimer } from './hooks/usePomodoroTimer';
 
 export default function App() {
   // Dashboard & Theme Customization state (Dark/White theme, accents, widgets, density)
@@ -79,7 +82,7 @@ export default function App() {
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
 
   // Active navigation tab (defaults to Monday.com format 'table' from screenshot)
-  const [activeTab, setActiveTab] = useState<'table' | 'dashboard' | 'kanban' | 'automations' | 'calendar'>('table');
+  const [activeTab, setActiveTab] = useState<AppTab>('table');
 
   // Booting Splash Screen state (ensures attached image is shown during load)
   const [isBooting, setIsBooting] = useState(true);
@@ -192,6 +195,12 @@ export default function App() {
       setBannerNotice(null);
     }, 4500);
   }, []);
+
+  const pomodoro = usePomodoroTimer(
+    useCallback((msg: string) => showBanner(msg, 'info'), [showBanner]),
+    activeTab === 'pomodoro'
+  );
+  const pomodoroTimeLabel = `${String(Math.floor(pomodoro.secondsLeft / 60)).padStart(2, '0')}:${String(pomodoro.secondsLeft % 60).padStart(2, '0')}`;
 
   // Google Calendar fetch helper
   const loadCalendarEvents = useCallback(async (token: string) => {
@@ -1891,6 +1900,8 @@ export default function App() {
           setFocusShareInModal(true);
           setIsWorkspaceModalOpen(true);
         }}
+        pomodoroRunning={pomodoro.isRunning}
+        pomodoroTimeLabel={pomodoroTimeLabel}
       />
 
       {/* Main Content Viewport */}
@@ -2205,6 +2216,34 @@ export default function App() {
               setIsTaskModalOpen(true);
             }}
             onUpdateTaskDeadline={handleUpdateTaskDeadline}
+          />
+        )}
+
+        {activeTab === 'pomodoro' && (
+          <PomodoroView
+            mode={pomodoro.mode}
+            isRunning={pomodoro.isRunning}
+            secondsLeft={pomodoro.secondsLeft}
+            totalPhaseSeconds={pomodoro.totalPhaseSeconds}
+            completedSessions={pomodoro.completedSessions}
+            focusMinutesToday={pomodoro.focusMinutesToday}
+            settings={pomodoro.settings}
+            appTheme={customization.themeMode}
+            appAccentColor={customization.accentColor}
+            tasks={tasks}
+            selectedTaskId={pomodoro.selectedTaskId}
+            onSelectMode={pomodoro.selectMode}
+            onToggleRun={pomodoro.toggleRun}
+            onReset={pomodoro.reset}
+            onPreviousPhase={pomodoro.previousPhase}
+            onSkipPhase={pomodoro.skipPhase}
+            onAdjustMinutes={pomodoro.adjustMinutes}
+            onUpdateSettings={pomodoro.updateSettings}
+            onSelectTask={pomodoro.selectTask}
+            onCompleteLinkedTask={async (taskId) => {
+              await handleUpdateTaskLane(taskId, 'done');
+              pomodoro.selectTask(null);
+            }}
           />
         )}
       </main>

@@ -19,12 +19,13 @@ import {
   Menu,
   X,
   RefreshCw,
+  Timer,
 } from 'lucide-react';
-import { ThemeMode } from '../types';
+import { AppTab, ThemeMode } from '../types';
 
 interface TopNavProps {
-  activeTab: 'table' | 'dashboard' | 'kanban' | 'automations' | 'calendar';
-  onSelectTab: (tab: 'table' | 'dashboard' | 'kanban' | 'automations' | 'calendar') => void;
+  activeTab: AppTab;
+  onSelectTab: (tab: AppTab) => void;
   theme: ThemeMode;
   accentColor?: string;
   onToggleTheme: () => void;
@@ -40,10 +41,12 @@ interface TopNavProps {
   memberCount?: number;
   onOpenWorkspaceModal: () => void;
   onOpenShareModal?: () => void;
+  pomodoroRunning?: boolean;
+  pomodoroTimeLabel?: string;
 }
 
 const NAV_ITEMS: Array<{
-  id: 'table' | 'dashboard' | 'kanban' | 'calendar' | 'automations';
+  id: AppTab;
   label: string;
   shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -52,7 +55,8 @@ const NAV_ITEMS: Array<{
   { id: 'dashboard', label: 'Executive Dashboard', shortLabel: 'Dashboard', icon: LayoutDashboard },
   { id: 'kanban', label: 'Kanban & Charts', shortLabel: 'Kanban', icon: Kanban },
   { id: 'calendar', label: 'Calendar Schedule', shortLabel: 'Calendar', icon: Calendar },
-  { id: 'automations', label: 'Automations & Rules', shortLabel: 'Automations', icon: Zap },
+  { id: 'pomodoro', label: 'Pomodoro Focus', shortLabel: 'Focus', icon: Timer },
+  { id: 'automations', label: 'Automations & Rules', shortLabel: 'Rules', icon: Zap },
 ];
 
 export const TopNav: React.FC<TopNavProps> = ({
@@ -73,6 +77,8 @@ export const TopNav: React.FC<TopNavProps> = ({
   memberCount = 1,
   onOpenWorkspaceModal,
   onOpenShareModal,
+  pomodoroRunning = false,
+  pomodoroTimeLabel,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     try {
@@ -95,7 +101,7 @@ export const TopNav: React.FC<TopNavProps> = ({
     });
   };
 
-  const handleSelectNav = (tab: 'table' | 'dashboard' | 'kanban' | 'automations' | 'calendar') => {
+  const handleSelectNav = (tab: AppTab) => {
     onSelectTab(tab);
     setIsMobileMenuOpen(false);
   };
@@ -254,7 +260,12 @@ export const TopNav: React.FC<TopNavProps> = ({
                   }`}
                 />
                 {!isCollapsed && (
-                  <span className="truncate font-medium">{item.label}</span>
+                  <span className="truncate font-medium flex-1">{item.label}</span>
+                )}
+                {!isCollapsed && item.id === 'pomodoro' && pomodoroRunning && pomodoroTimeLabel && (
+                  <span className="font-mono-num text-[11px] font-semibold text-[var(--accent-primary)] group-hover:text-[var(--accent-primary-text)] shrink-0">
+                    {pomodoroTimeLabel}
+                  </span>
                 )}
               </button>
             );
@@ -453,11 +464,12 @@ export const TopNav: React.FC<TopNavProps> = ({
       {/* Fixed Mobile Bottom Navigation Bar (< md) */}
       <nav
         aria-label="Mobile quick view navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-[var(--bg-surface-low)]/95 backdrop-blur-xl border-t border-[var(--border-subtle)] grid grid-cols-5 items-center px-1"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-[var(--bg-surface-low)]/95 backdrop-blur-xl border-t border-[var(--border-subtle)] grid grid-cols-6 items-center px-1"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
+          const showLiveTime = item.id === 'pomodoro' && pomodoroRunning && pomodoroTimeLabel;
           return (
             <button
               key={item.id}
@@ -470,8 +482,8 @@ export const TopNav: React.FC<TopNavProps> = ({
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              <span className="text-[10px] leading-tight truncate max-w-[60px]">
-                {item.shortLabel}
+              <span className="text-[10px] leading-tight truncate max-w-[54px] font-mono-num">
+                {showLiveTime ? pomodoroTimeLabel : item.shortLabel}
               </span>
             </button>
           );

@@ -2,6 +2,24 @@ export type LaneType = 'backlog' | 'in_progress' | 'review' | 'done';
 export type PriorityType = 'low' | 'medium' | 'high' | 'urgent';
 export type ThemeMode = 'dark' | 'light';
 export type AccentColor = string;
+export type AppTab = 'table' | 'dashboard' | 'kanban' | 'calendar' | 'pomodoro' | 'automations';
+
+export type PomodoroMode = 'focus' | 'shortBreak' | 'longBreak';
+export type PomodoroBackdropPattern = 'clean' | 'horizon' | 'grid';
+
+export interface PomodoroSettings {
+  focusMinutes: number;
+  shortBreakMinutes: number;
+  longBreakMinutes: number;
+  longBreakInterval: number;
+  autoStartBreaks: boolean;
+  autoStartFocus: boolean;
+  soundEnabled: boolean;
+  themeId: string;
+  customBgColor: string;
+  customAccentColor: string;
+  backdropPattern: PomodoroBackdropPattern;
+}
 
 
 export interface DashboardCustomization {
